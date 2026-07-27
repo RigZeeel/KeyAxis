@@ -64,8 +64,9 @@ Name: "vigem"; Description: "Install the ViGEmBus driver (required for pedal out
 
 [Files]
 Source: "{#SrcDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\fix_gamebar.bat"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\README.md";      DestDir: "{app}"; Flags: ignoreversion isreadme
+Source: "..\fix_gamebar.bat";  DestDir: "{app}"; Flags: ignoreversion
+Source: "..\undo_gamebar.bat"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\README.md";        DestDir: "{app}"; Flags: ignoreversion isreadme
 
 [Icons]
 Name: "{group}\{#AppName}";              Filename: "{app}\{#AppExe}"
@@ -85,6 +86,16 @@ Filename: "{app}\fix_gamebar.bat"; Parameters: "/silent"; \
 Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; \
     Flags: nowait postinstall skipifsilent runasoriginaluser
 
+[UninstallRun]
+; Reverse the Game Bar registry fix BEFORE the app folder is removed (the script
+; lives in it). No-ops harmlessly if the fix was never applied.
+; NOTE: [UninstallRun] does not support "runasoriginaluser", so this runs as the
+; uninstalling (elevated) user. On a normal single-admin PC that's the same
+; account that installed it, so HKCU matches. If someone installed under a
+; different admin, they can simply run undo_gamebar.bat themselves.
+Filename: "{app}\undo_gamebar.bat"; Parameters: "/silent"; \
+    RunOnceId: "UndoGameBar"; Flags: runhidden waituntilterminated
+
 [UninstallDelete]
 ; Only the app's own folder. User data in %LOCALAPPDATA%\KeyAxis is deliberately
 ; preserved (see CurUninstallStepChanged for the opt-in wipe).
@@ -97,12 +108,25 @@ begin
   Result := RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\ViGEmBus');
 end;
 
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  { Remember whether WE installed the driver, so uninstall can be honest about
+    it. We never auto-remove it: ViGEmBus is shared, and other software
+    (DS4Windows, other pad emulators) may depend on it. }
+  if CurStep = ssPostInstall then
+    if WizardIsTaskSelected('vigem') then
+      RegWriteDWordValue(HKCU, 'Software\{#AppName}', 'InstalledViGEmBus', 1);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDir: String;
+  WeInstalledDriver: Cardinal;
 begin
   if CurUninstallStep = usPostUninstall then
   begin
+    { 1) User data - opt-in wipe, defaulting to KEEP so a reinstall doesn't
+         cost them the calibration wizard again. }
     DataDir := ExpandConstant('{localappdata}\{#AppName}');
     if DirExists(DataDir) then
       if MsgBox('Also delete your saved calibration and settings?' + #13#10 + #13#10 +
@@ -110,6 +134,22 @@ begin
                 'Choose No to keep them for a future reinstall.',
                 mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
         DelTree(DataDir, True, True, True);
+
+    { 2) The driver - tell them it's still there and how to remove it. }
+    WeInstalledDriver := 0;
+    RegQueryDWordValue(HKCU, 'Software\{#AppName}', 'InstalledViGEmBus', WeInstalledDriver);
+    if (WeInstalledDriver = 1) and ViGEmInstalled then
+      MsgBox('The ViGEmBus driver that KeyAxis installed has been LEFT IN PLACE.' + #13#10 + #13#10 +
+             'That is deliberate - it is a shared component and other software ' +
+             '(DS4Windows and similar) may rely on it, so removing it automatically ' +
+             'could break them.' + #13#10 + #13#10 +
+             'If nothing else uses it, remove it via:' + #13#10 +
+             'Settings > Apps > Installed apps > ViGEm Bus Driver > Uninstall',
+             mbInformation, MB_OK);
+
+    { 3) Our own registry footprint goes last - undo_gamebar.bat has already
+         run and restored the Game Bar settings. }
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\{#AppName}');
   end;
 end;
 

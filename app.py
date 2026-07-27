@@ -571,7 +571,13 @@ class Api:
         self._op_lock = threading.Lock()
 
         # pywebview window (set by main() once created) for native file dialogs.
-        self.window = None
+        # NOTE: this MUST stay underscore-prefixed. pywebview builds the JS bridge
+        # by walking dir(api) and recursing into any non-callable attribute; the
+        # Window object contains .NET/WinForms members, and comparing one of those
+        # (System.Drawing.Rectangle) against this Api instance raises, which kills
+        # the whole bridge ("Backend bridge unavailable"). Names starting with "_"
+        # are skipped by that walk, so keep the underscore.
+        self._window = None
 
     # ------------------------------------------------------------------ status
 
@@ -1303,7 +1309,7 @@ class Api:
         """Return a chosen save path (str) or None. Handles pywebview return shapes."""
         if not WEBVIEW_OK:
             return None
-        win = self.window
+        win = self._window
         try:
             res = win.create_file_dialog(
                 webview.SAVE_DIALOG,
@@ -1318,7 +1324,7 @@ class Api:
         """Return a chosen open path (str) or None."""
         if not WEBVIEW_OK:
             return None
-        win = self.window
+        win = self._window
         try:
             res = win.create_file_dialog(
                 webview.OPEN_DIALOG,
@@ -1426,7 +1432,7 @@ def main():
         min_size=(920, 620),
         background_color="#0d0f14",
     )
-    api.window = window
+    api._window = window
 
     # Remember the window size across launches.
     def _on_resized(width, height):
