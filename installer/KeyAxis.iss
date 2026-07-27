@@ -23,7 +23,7 @@
 #define AppName        "KeyAxis"
 #define AppVersion     "1.0.0"
 #define AppPublisher   "KeyAxis"
-#define AppURL         "https://github.com/YOURNAME/KeyAxis"
+#define AppURL         "https://github.com/RigZeeel/KeyAxis"
 #define AppExe         "KeyAxis.exe"
 #define SrcDir         "..\dist\KeyAxis"
 
