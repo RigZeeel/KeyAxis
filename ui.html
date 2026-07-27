@@ -1614,12 +1614,16 @@ const wizBody = document.getElementById('wizBody');
 function openWizard(){
   wiz.open = true; wiz.phase='intro'; wiz.idx=0; wiz.captured={}; wiz.cand=null; wiz.peak=0; wiz.saving=false;
   wizMask.classList.add('show');
+  // Stop the Windows key popping the Start menu over the wizard mid-calibration.
+  // The wizard still SEES the key (travel comes over HID); Windows just ignores it.
+  tryApi('calibration_guard', null, true);
   renderWizIntro();
 }
 async function closeWizard(){
   wiz.open=false;
   if(wiz.poll){ clearInterval(wiz.poll); wiz.poll=null; }
   wizMask.classList.remove('show');
+  await tryApi('calibration_guard', null, false);
   // release the stream if nothing else needs it
   if(!pedalsActive && currentView!=='monitor'){ await tryApi('stop_monitor', null); }
   else if(currentView==='monitor' && monitorActive){ /* keep running */ }

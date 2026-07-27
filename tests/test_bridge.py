@@ -90,6 +90,7 @@ def test_core_methods_are_exposed():
         "get_calibration", "save_calibration", "last_key",
         "get_settings", "save_settings", "vigem_available",
         "save_profile", "load_profile", "shutdown",
+        "calibration_guard",
     ]
     missing = [m for m in required if m not in exposed]
     assert not missing, "not reachable from JS: %s" % missing

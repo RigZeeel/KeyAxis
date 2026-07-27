@@ -556,6 +556,10 @@ class Api:
         self._pedal_values = {}                 # name -> 0..1
         self._axis_values = {a: 0.0 for a in self.VALID_AXES}
 
+        # Active key-suppression reasons (see _push_suppression).
+        self._suppress_pedals = set()
+        self._suppress_guard = set()
+
         # Virtual gamepad (created lazily when pedals start).
         self._gamepad = None
 
@@ -752,25 +756,53 @@ class Api:
 
     # ----------------------------------------------------- key-suppression
 
-    def _apply_suppression(self, pedals):
-        """If enabled, swallow the bound pedal keys' OS keystrokes while driving."""
+    # There are TWO independent reasons we might swallow a key, and the hook
+    # takes one flat set - so track them separately and always push the union.
+    # Otherwise whichever one updates last wipes the other's keys.
+    #   _suppress_pedals - opt-in, the bound pedal keys while pedals are driving
+    #   _suppress_guard  - the Windows keys while the calibration wizard is open
+
+    VK_LWIN, VK_RWIN = 0x5B, 0x5C
+
+    def _push_suppression(self):
+        """Apply the union of every active suppression reason."""
         if keysuppress is None or not keysuppress.available():
             return
-        if not self._settings.get("suppress", True):
-            keysuppress.set_suppressed([])
-            return
-        vks = []
-        for p in pedals:
-            name = p.get("key")
-            vk = NAME_TO_VK.get(name) if name else None
-            if vk:
-                vks.append(vk)
-        keysuppress.ensure_started()
+        vks = set(self._suppress_pedals) | set(self._suppress_guard)
+        if vks:
+            keysuppress.ensure_started()
         keysuppress.set_suppressed(vks)
 
+    def _apply_suppression(self, pedals):
+        """If enabled, swallow the bound pedal keys' OS keystrokes while driving."""
+        vks = set()
+        if self._settings.get("suppress", False):
+            for p in pedals:
+                name = p.get("key")
+                vk = NAME_TO_VK.get(name) if name else None
+                if vk:
+                    vks.add(vk)
+        self._suppress_pedals = vks
+        self._push_suppression()
+
     def _clear_suppression(self):
-        if keysuppress is not None and keysuppress.available():
-            keysuppress.set_suppressed([])
+        self._suppress_pedals = set()
+        self._push_suppression()
+
+    def calibration_guard(self, on=True):
+        """
+        Swallow the Windows keys while the calibration wizard is open.
+
+        Pressing Win during calibration pops the Start menu over the app and
+        steals focus mid-wizard. The wizard has to see the key press to learn
+        it, and it still does - KeyAxis reads travel over HID, which the hook
+        never touches. We only stop Windows acting on the keystroke.
+
+        Always released when the wizard closes, and again on shutdown().
+        """
+        self._suppress_guard = {self.VK_LWIN, self.VK_RWIN} if on else set()
+        self._push_suppression()
+        return {"ok": True, "guarded": bool(self._suppress_guard)}
 
     def start_pedals(self, cfg):
         """
