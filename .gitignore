@@ -1,0 +1,72 @@
+# ===== KeyAxis .gitignore =====
+
+# Byte-compiled / optimized / cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+wheels/
+pip-wheel-metadata/
+
+# PyInstaller
+*.manifest
+# keep KeyAxis.spec tracked if you commit it; ignore generated ones:
+# *.spec
+
+# Virtual environments
+.venv/
+.venv-build/
+venv/
+env/
+ENV/
+.python-version
+
+# Installer output (releases are attached to GitHub Releases, not committed)
+installer/Output/
+
+# Generated artwork candidates (the chosen assets ARE committed)
+assets/gen/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# ===== SECRETS — never commit =====
+# API keys live here (used only by tools/, never by the app itself).
+secrets.json
+.env
+*.key
+
+# User data — don't commit personal pedal profiles or per-machine state
+*.keyaxis
+*.profile.json
+profiles/
+calibration.json
+settings.json
+
+# Logs
+*.log
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS cruft
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

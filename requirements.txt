@@ -1,0 +1,16 @@
+# KeyAxis - Python dependencies
+# Install with:  python -m pip install -r requirements.txt
+# (The KeyAxis.bat launcher does this automatically on first run.)
+#
+# Windows 10/11, 64-bit Python 3.9+ recommended.
+
+# Native desktop window that hosts the HTML UI (WebView2 on Win11).
+pywebview>=5.0,<6.0
+
+# Raw HID access to the keyboard's vendor interface (hidapi bindings).
+hidapi>=0.14.0,<1.0
+
+# Virtual Xbox 360 gamepad via the ViGEmBus driver.
+# NOTE: vgamepad needs the ViGEmBus driver installed separately:
+#   https://github.com/nefarius/ViGEmBus/releases
+vgamepad>=0.1.0,<0.2.0
