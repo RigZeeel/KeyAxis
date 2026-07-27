@@ -9,6 +9,8 @@ __pycache__/
 # Distribution / packaging
 build/
 dist/
+dist-debug/
+KeyAxisDebug.spec
 *.egg-info/
 .eggs/
 *.egg
