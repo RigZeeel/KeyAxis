@@ -28,9 +28,19 @@ You're looking for `HID\VID_0416&PID_7372`.
 | Board | VID | PID | Status |
 |-------|-----|-----|--------|
 | Redragon M68 / E-YOOSO HZ-68 | `0x0416` | `0x7372` | ✅ Verified working |
+| Redragon K712 RGB-M | `0x0416` | `0x7372` | ✅ Community-reported working |
 | *your board here* | — | — | [contributions welcome](#adding-your-own-board) |
 
-Other magnetic boards (Wooting, Keychron, other Sinowealth chips) each speak
+**The model name on the box means nothing — the USB IDs are the truth.** These
+cheap magnetic boards are rebadged constantly; different brand, same IDs, almost
+certainly the same protocol. If yours reports `0416:7372`, it should just work.
+
+> ℹ️ **Non-68-key boards:** the protocol is identical, but the *on-screen* board
+> is drawn as a 68-key layout. A larger board still works for pedals — you just
+> won't see its extra keys in the calibration wizard. Adding a layout template is
+> a small, self-contained contribution (`TEMPLATE` in `ui.html`).
+
+Other magnetic boards (Wooting, Keychron, other controller chips) each speak
 their own private protocol and **won't work as-is** — but the device layer is
 pluggable, so adding one is a contained job. See below.
 
@@ -124,6 +134,19 @@ keyboards, which is precisely why the hardware layer lives in Python.
 
 ---
 
+## The protocol is documented — take it
+
+📄 **[PROTOCOL.md](PROTOCOL.md)** — the complete reverse-engineered wire protocol
+for the `0416:7372` controller: device selection, transport framing, the ARM and
+DISARM byte sequences, the travel-frame layout (with the byte offsets for both
+`hidapi` and WebHID), a twenty-line working reader, and the gotchas that cost
+real time.
+
+It's deliberately implementation-agnostic — **you don't need to read any of
+KeyAxis to use it.** If you're adding analog support to some other project, in
+any language, start there. MIT, same as the rest of this repo. A link back is
+appreciated, never required.
+
 ## Adding your own board
 
 This is the interesting bit, and the reason it's MIT.
@@ -136,13 +159,17 @@ The whole device definition is one `DeviceProfile` in
 To add a board:
 
 1. Find its vendor interface and capture the traffic while its own software runs
-   a "travel test" or similar (a WebHID console sniffer works well if the vendor
-   tool is a web app).
+   a "travel test" or similar. A WebHID console sniffer works well if the vendor
+   tool is a web app; otherwise a **Wireshark/USBPcap** capture gets you there.
 2. Identify the ARM write and the frame that carries row/col/depth.
 3. Add a `DeviceProfile` and append it to `SUPPORTED_PROFILES`.
 
-Open an issue with your capture even if you can't finish it — a raw log is often
-enough for someone else to close the loop.
+[PROTOCOL.md §8](PROTOCOL.md) describes exactly how the first board was captured,
+including the trick that made it possible.
+
+**Open an issue with your capture even if you can't finish it** — a raw log is
+often enough for someone else to close the loop. Equally, if a board works for
+you, say so and it goes in the table above.
 
 ---
 
